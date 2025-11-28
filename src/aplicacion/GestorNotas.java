@@ -31,7 +31,7 @@ public class GestorNotas {
 
 
     public List<Alumno> cargarAlumnos(String nombreFichero)  
-        throws ErrorFicheroNotasException { 
+        throws ErrorFicheroNotasException, NotaInvalidaRuntimeException { 
              
     List<Alumno> alumnos = new ArrayList<>(); 
     String linea = null; 
@@ -50,15 +50,29 @@ public class GestorNotas {
                 } 
  
                 String nombre = partes[0].trim(); 
-                double nota = Double.parseDouble(partes[1].trim());  
+                double nota = Double.parseDouble(partes[1].trim()); 
+                
+                if(nota<0.0||nota>10.0){
+                    throw new NotaInvalidaRuntimeException("nota fuera de rango " + nota + " en la línea: " + linea);
+                }
                  
                 alumnos.add(new Alumno(nombre, nota)); 
                  
             } catch (IllegalArgumentException e) { 
                 // El error de formato se MANEJA internamente y se registra. No se propaga. 
                 System.err.println("ERROR de formato en la línea: '" + linea + "'. Se ignorará. Causa: " + e.getMessage()); 
-            } 
+            } catch(NotaInvalidaRuntimeException e){
+                System.err.println("ERROR nota invalida:" +linea +"Se ignorará. Causa: " + e.getMessage());
+            }
+            
         } 
+
+        if (alumnos.isEmpty()) {
+                throw new ErrorFicheroNotasException(
+                    "El fichero está vacío o no contiene alumnos válidos."
+                );
+            }
+
         return alumnos; 
          
     } catch (IOException e) { 
@@ -66,5 +80,19 @@ public class GestorNotas {
         throw new ErrorFicheroNotasException( 
             "Error de I/O al cargar el fichero: " + nombreFichero, e); 
     } 
+}
+public void eliminarFichero(String nombreFichero) throws ErrorFicheroNotasException {
+    java.io.File fichero = new java.io.File(nombreFichero);
+
+    // Intentar borrar el fichero
+    if (!fichero.delete()) {
+        // Si delete() devuelve false, lanzamos la excepción
+        throw new ErrorFicheroNotasException(
+            "No se pudo eliminar el fichero: " + nombreFichero +
+            ". Verifique que el fichero exista y tenga permisos de escritura."
+        );
+    } else {
+        System.out.println("Fichero eliminado correctamente: " + nombreFichero);
+    }
 }
 } 
